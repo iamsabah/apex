@@ -15,7 +15,18 @@ type RedisClient struct {
 
 // NewRedisClient returns an initialized instance of
 // RedisClient
-func NewRedisClient(address, password string) (*RedisClient, error)
+func NewRedisClient(ctx context.Context, address, password string) (*RedisClient, error) {
+	client := redis.NewClient(&redis.Options{
+		Addr:     address,
+		Password: password,
+	})
+
+	if err := client.Ping(ctx).Err(); err != nil {
+		return nil, err
+	}
+
+	return &RedisClient{client: client}, nil
+}
 
 // Push
 func (rc *RedisClient) Push(ctx context.Context, name string, payload []byte) error {
