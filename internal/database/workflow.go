@@ -112,3 +112,18 @@ func (s *Store) DispatchPendingSteps(ctx context.Context) ([]StepRecord, error) 
 
 	return steps, nil
 }
+
+// UpdateStepResult marks step as done
+func (s *Store) UpdateStepResult(ctx context.Context, stepID uuid.UUID, status string, result json.RawMessage) error {
+	query := `
+	UPDATE steps
+	SET status = $1, result = $2, updated_at = NOW()
+	WHERE id = $3
+	`
+
+	if _, err := s.pool.Exec(ctx, query, status, result, stepID); err != nil {
+		return err
+	}
+
+	return nil
+}

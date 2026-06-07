@@ -31,6 +31,7 @@ func main() {
 
 	engine := engine.NewEngine(store, rc)
 	go engine.Start(ctx)
+	go engine.StartReceiver(ctx)
 
 	api := api.NewAPI(store, rc)
 	go func() {
