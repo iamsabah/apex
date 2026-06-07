@@ -35,7 +35,7 @@ func (s *Store) CreateWorkflowWithSteps(ctx context.Context, name string, steps 
 
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
-		return uuid.Nil, nil
+		return uuid.Nil, err
 	}
 	defer tx.Rollback(ctx)
 
@@ -65,4 +65,50 @@ func (s *Store) CreateWorkflowWithSteps(ctx context.Context, name string, steps 
 	}
 
 	return workflowID, nil
+}
+
+// StepRecord contains data pulled out from database
+// for a step
+type StepRecord struct {
+	ID         uuid.UUID       `json:"id"`
+	WorkflowID uuid.UUID       `json:"workflow_id"`
+	Payload    json.RawMessage `json:"payload"`
+}
+
+// DispatchPendingSteps sets all pending steps to running
+func (s *Store) DispatchPendingSteps(ctx context.Context) ([]StepRecord, error) {
+	var steps []StepRecord
+
+	query := `
+  UPDATE steps SET status = 'running', updated_at = NOW()
+  WHERE id IN
+  (
+  SELECT id from steps
+  WHERE status = 'pending'
+  ORDER BY created_at ASC
+  LIMIT 10
+  FOR UPDATE SKIP LOCKED
+  )
+  RETURNING id, workflow_id, payload
+  `
+
+	rows, err := s.pool.Query(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+
+	for rows.Next() {
+		var step StepRecord
+		if err := rows.Scan(
+			&step.ID,
+			&step.WorkflowID,
+			&step.Payload,
+		); err != nil {
+			return nil, err
+		}
+
+		steps = append(steps, step)
+	}
+
+	return steps, nil
 }

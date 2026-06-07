@@ -9,6 +9,7 @@ import (
 
 	"github.com/yousifsabah0/apex/internal/api"
 	"github.com/yousifsabah0/apex/internal/database"
+	"github.com/yousifsabah0/apex/internal/engine"
 	"github.com/yousifsabah0/apex/internal/queue"
 )
 
@@ -27,6 +28,9 @@ func main() {
 		log.Fatal(err)
 	}
 	defer rc.Close()
+
+	engine := engine.NewEngine(store, rc)
+	go engine.Start(ctx)
 
 	api := api.NewAPI(store, rc)
 	go func() {
