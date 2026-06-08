@@ -1,3 +1,3 @@
 # Apex
 
-An AI agent workflow agent
+An AI agent workflow engine
